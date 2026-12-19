@@ -1,0 +1,1492 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#ff8fab" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="7寶的專屬輪盤" />
+<link rel="icon" href="data:," />
+<title>7寶的專屬輪盤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fff0f4; --card:#ffffff; --ink:#4a2436; --muted:#9a6b7d;
+    --pink:#ff5d8f; --pink-dark:#e8437a; --pink-soft:#ffe0ea;
+    --gold:#f5a623; --line:#ffd3e0; --shadow:0 10px 30px rgba(232,67,122,.16);
+    --danger:#d92d20;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#241019; --card:#351826; --ink:#ffe9f1; --muted:#d8a7bb;
+      --pink:#ff7aa8; --pink-dark:#ff5d8f; --pink-soft:#4a2436;
+      --line:#5a3044; --shadow:0 10px 30px rgba(0,0,0,.45); --danger:#ff9d94; }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+    padding-bottom:calc(116px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  button{font-family:inherit;min-height:44px;cursor:pointer}
+  input{font-family:inherit}
+  main{max-width:560px;margin:0 auto;padding:24px 14px 10px}
+  .hearts{text-align:center;color:var(--pink);letter-spacing:.5em;font-size:14px;margin:0 0 6px}
+  h1{text-align:center;font-size:34px;font-weight:900;margin:0;letter-spacing:.02em;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation}
+  .subtitle{text-align:center;color:var(--muted);margin:8px 0 4px;font-size:15px;line-height:1.6}
+  .subtitle b{color:var(--pink-dark)}
+
+  /* 授權碼登入 */
+  .login-card{
+    display:none;margin:26px auto 0;max-width:440px;background:var(--card);
+    border:2px solid var(--line);border-radius:24px;padding:26px 22px;box-shadow:var(--shadow);
+    text-align:center;
+  }
+  .login-card.show{display:block}
+  .login-card h2{margin:0 0 8px;font-size:21px;font-weight:900}
+  .login-card p{margin:0 0 18px;font-size:15px;line-height:1.7;color:var(--muted)}
+  .code-input{
+    width:100%;padding:15px 12px;font-size:20px;font-weight:900;letter-spacing:.12em;text-align:center;
+    text-transform:uppercase;border:2px solid var(--line);border-radius:16px;
+    background:var(--bg);color:var(--ink);
+  }
+  .code-input:focus{outline:none;border-color:var(--pink)}
+  .code-input:disabled{opacity:.55}
+  .login-error{margin:12px 0 0;min-height:24px;font-size:15px;font-weight:700;color:var(--danger);line-height:1.6}
+  .login-btn{
+    display:block;width:100%;margin:14px 0 0;border:0;border-radius:999px;padding:16px 24px;
+    font-size:19px;font-weight:900;color:#fff;letter-spacing:.08em;
+    background:linear-gradient(180deg,#ff7aa8,var(--pink-dark));
+    box-shadow:0 8px 22px rgba(232,67,122,.4);
+  }
+  .login-btn:active:not(:disabled){transform:scale(.98)}
+  .login-btn:disabled{background:var(--pink-soft);color:var(--muted);box-shadow:none;cursor:default}
+  .login-note{margin:16px 0 0!important;font-size:13.5px!important}
+
+  .account-bar{
+    display:none;margin:16px auto 0;max-width:440px;align-items:center;justify-content:center;gap:10px;
+    flex-wrap:wrap;font-size:14.5px;font-weight:700;color:var(--muted);
+  }
+  .account-bar.show{display:flex}
+  .account-bar b{color:var(--pink-dark)}
+  .logout-btn{
+    border:2px solid var(--pink);background:var(--card);color:var(--pink-dark);
+    border-radius:999px;padding:6px 16px;font-size:13.5px;font-weight:900;min-height:38px;
+  }
+  .logout-btn:active{transform:scale(.97)}
+
+  #gameContent{display:none}
+  #gameContent.show{display:block}
+
+  /* 輪盤 */
+  .wheel-wrap{position:relative;width:min(calc(100vw - 28px),500px);aspect-ratio:1;margin:36px auto 20px}
+  .pointer{
+    position:absolute;left:50%;top:-6px;transform:translateX(-50%);z-index:3;
+    width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;
+    border-top:28px solid var(--pink-dark);
+    filter:drop-shadow(0 3px 4px rgba(0,0,0,.25));
+  }
+  .wheel{
+    width:100%;height:100%;border-radius:50%;
+    border:10px solid var(--card); box-shadow:var(--shadow), inset 0 0 0 2px var(--line);
+    transition:transform 5.2s cubic-bezier(.12,.8,.08,1);
+    will-change:transform; overflow:visible;
+  }
+  .wheel svg{width:100%;height:100%;display:block;overflow:visible}
+  .hub{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;
+    width:clamp(76px,22vw,104px);aspect-ratio:1;border-radius:50%;background:var(--card);
+    box-shadow:0 4px 16px rgba(0,0,0,.18), inset 0 0 0 3px var(--pink-soft);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-weight:900;color:var(--pink-dark);line-height:1.25;text-align:center;
+  }
+  .hub .big{font-size:19px}
+  .hub .small{font-size:11px;color:var(--muted);font-weight:700}
+
+  /* 狀態與按鈕 */
+  .status{text-align:center;margin:16px 0 0;font-size:15px;color:var(--muted);min-height:24px;line-height:1.6}
+  .status b{color:var(--ink)}
+  .countdown{font-variant-numeric:tabular-nums;font-weight:900;color:var(--pink-dark)}
+  .spin-btn{
+    display:block;width:min(88vw,340px);margin:14px auto 0;border:0;border-radius:999px;
+    padding:16px 24px;font-size:21px;font-weight:900;color:#fff;letter-spacing:.06em;
+    background:linear-gradient(180deg,#ff7aa8,var(--pink-dark));
+    box-shadow:0 8px 22px rgba(232,67,122,.4);
+    transition:transform .12s ease, opacity .2s ease;
+  }
+  .spin-btn:active:not(:disabled){transform:scale(.97)}
+  .spin-btn:disabled{background:var(--pink-soft);color:var(--muted);box-shadow:none;cursor:default}
+  .test-btn{
+    display:block;width:min(88vw,340px);margin:12px auto 0;border-radius:999px;
+    padding:13px 24px;font-size:17px;font-weight:900;letter-spacing:.04em;
+    background:var(--card);color:var(--pink-dark);border:2px dashed var(--pink);
+    transition:transform .12s ease, opacity .2s ease;
+  }
+  .test-btn:active:not(:disabled){transform:scale(.97)}
+  .test-btn:disabled{opacity:.45;cursor:default}
+  .refresh-btn{
+    display:none;margin:12px auto 0;border:2px solid var(--pink);background:var(--card);
+    color:var(--pink-dark);border-radius:999px;padding:10px 22px;font-size:15px;font-weight:900;
+  }
+  .refresh-btn.show{display:block}
+  .result{
+    display:none;text-align:center;margin:18px auto 0;max-width:420px;
+    background:var(--card);border:2px solid var(--line);border-radius:20px;
+    padding:16px 18px;box-shadow:var(--shadow);font-size:16px;line-height:1.7;
+  }
+  .result.show{display:block;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+  .result .amount{font-size:34px;font-weight:900;color:var(--pink-dark)}
+  .result.test{border-style:dashed;border-color:var(--pink)}
+  .result .test-tag{
+    display:inline-block;background:var(--pink-soft);color:var(--pink-dark);
+    border-radius:999px;padding:2px 14px;font-size:13.5px;font-weight:900;margin-bottom:4px;
+  }
+  @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+  @media (prefers-reduced-motion: reduce){
+    .wheel{transition-duration:.6s} .result.show{animation:none} html{scroll-behavior:auto}
+  }
+
+  /* 滿額兌換 */
+  .redeem{
+    display:none;margin:18px auto 0;max-width:440px;text-align:center;
+    background:linear-gradient(180deg,#fff3d6,#ffe9b8);color:#6b4a00;
+    border:2px solid var(--gold);border-radius:20px;padding:18px;
+    box-shadow:0 10px 26px rgba(245,166,35,.35);
+  }
+  @media (prefers-color-scheme: dark){ .redeem{background:linear-gradient(180deg,#4d3a10,#3d2e0c);color:#ffe9b8} }
+  .redeem.show{display:block}
+  .redeem p{margin:0;font-size:18px;font-weight:900;line-height:1.6}
+
+  /* 卡片區塊 */
+  section.card{
+    background:var(--card);border:1px solid var(--line);border-radius:22px;
+    padding:20px;margin:22px 0 0;box-shadow:0 4px 18px rgba(232,67,122,.07);
+  }
+  section.card h2{margin:0 0 12px;font-size:19px;font-weight:900}
+  section.card h3{margin:18px 0 8px;font-size:16px;font-weight:900}
+  section.card p, section.card li{font-size:15px;line-height:1.75;color:var(--ink)}
+  section.card ol, section.card ul{margin:0;padding-left:22px}
+  section.card li{margin:4px 0}
+  .note{color:var(--muted)!important;font-size:13.5px!important}
+  .legend{list-style:none;padding:0;margin:0}
+  .legend li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .legend li:last-child{border-bottom:0}
+  .dot{width:18px;height:18px;border-radius:6px;flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+  .legend .prize{font-weight:900;min-width:76px}
+  .legend .prob{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700}
+  .action-btn{
+    display:block;width:100%;border:0;border-radius:16px;padding:14px 18px;margin:12px 0 0;
+    font-size:16.5px;font-weight:900;color:#fff;background:var(--pink);
+    box-shadow:0 6px 18px rgba(232,67,122,.35);
+  }
+  .action-btn.secondary{background:var(--pink-soft);color:var(--pink-dark);box-shadow:none}
+  .action-btn:active:not(:disabled){transform:scale(.985)}
+  .action-btn:disabled{opacity:.5;cursor:default}
+  .toast{
+    position:fixed;left:50%;bottom:calc(122px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);z-index:70;max-width:min(92vw,420px);
+    background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 18px;
+    font-size:14.5px;font-weight:700;text-align:center;line-height:1.6;
+    opacity:0;pointer-events:none;transition:opacity .25s ease, transform .25s ease;
+    box-shadow:0 10px 28px rgba(0,0,0,.3);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* 右下角累積金額 */
+  .total-box{
+    position:fixed;right:14px;z-index:40;width:min(420px,calc(100vw - 28px));
+    bottom:calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:var(--card);border:2px solid var(--pink);border-radius:20px;
+    padding:9px 12px 11px;box-shadow:var(--shadow);
+    display:none;grid-template-columns:1fr 140px;column-gap:12px;align-items:center;
+    grid-template-areas:"head btn" "goal btn" "progress btn";
+  }
+  .total-box.show{display:grid}
+  .total-head{grid-area:head;display:flex;align-items:baseline;gap:8px;min-width:0}
+  .total-box .goal{grid-area:goal}
+  .total-box .progress{grid-area:progress}
+  .total-box .label{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em}
+  .total-box .value{font-size:25px;font-weight:900;color:var(--pink-dark);line-height:1.2;font-variant-numeric:tabular-nums}
+  .total-box .goal{font-size:11.5px;color:var(--muted);font-weight:700}
+  .progress{height:7px;border-radius:99px;background:var(--pink-soft);margin-top:7px;overflow:hidden}
+  .progress i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff9ebb,var(--pink-dark));transition:width .6s ease}
+  .redeem-btn{
+    grid-area:btn;align-self:stretch;display:block;width:100%;border:0;border-radius:999px;
+    padding:9px 6px;font-size:14.5px;font-weight:900;letter-spacing:.02em;color:#fff;
+    background:linear-gradient(180deg,#ffb84d,var(--gold));
+    box-shadow:0 6px 16px rgba(245,166,35,.45);
+    transition:transform .12s ease, opacity .2s ease;white-space:nowrap;
+  }
+  .redeem-btn:active:not(:disabled){transform:scale(.97)}
+  .redeem-btn:disabled{background:var(--pink-soft);color:var(--muted);box-shadow:none;cursor:default;font-size:12.5px}
+
+  /* 歷史紀錄 */
+  .redeemed-total{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--pink-soft);border-radius:16px;padding:14px 16px;margin:0 0 6px;
+  }
+  .redeemed-total span{font-size:14.5px;font-weight:700;color:var(--muted)}
+  .redeemed-total strong{font-size:24px;font-weight:900;color:var(--pink-dark);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .history-list{list-style:none;padding:0;margin:0;max-height:300px;overflow-y:auto}
+  .history-list li{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:10px 2px;border-bottom:1px dashed var(--line);font-size:14.5px;
+  }
+  .history-list li:last-child{border-bottom:0}
+  .history-list .when{color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+  .history-list .amt{font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+  .history-empty{text-align:center;color:var(--muted);margin:14px 0 4px;font-size:14.5px}
+
+  /* 彈窗 */
+  .modal-backdrop{
+    display:none;position:fixed;inset:0;z-index:60;background:rgba(40,8,22,.55);
+    align-items:center;justify-content:center;padding:22px;
+    padding-bottom:calc(22px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  .modal-backdrop.show{display:flex}
+  .modal{background:var(--card);border-radius:24px;padding:26px 22px;max-width:380px;width:100%;text-align:center;box-shadow:var(--shadow)}
+  .modal h3{margin:0 0 10px;font-size:20px;font-weight:900}
+  .modal p{margin:0 0 20px;font-size:15px;line-height:1.75;color:var(--muted)}
+  .modal .modal-amount{font-size:36px;font-weight:900;color:var(--pink-dark);line-height:1.3;margin:0 0 10px;font-variant-numeric:tabular-nums}
+  .modal .row{display:flex;gap:12px}
+  .modal .row button{flex:1;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:900}
+  .modal .cancel{background:var(--pink-soft);color:var(--pink-dark)}
+  .modal .confirm{background:var(--gold);color:#fff}
+  .modal button:disabled{opacity:.5;cursor:default}
+  .modal .admin-error{margin:10px 0 16px;min-height:22px;font-size:14.5px;font-weight:700;color:var(--danger)}
+
+  /* 管理員後台 */
+  .modal.admin-panel{max-width:520px;max-height:88vh;overflow-y:auto;text-align:left}
+  .modal.admin-panel h3{text-align:center}
+  .admin-player{border:2px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px}
+  .admin-player h4{margin:0 0 8px;font-size:18px;font-weight:900}
+  .admin-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:14.5px;line-height:1.6;margin:0 0 12px}
+  .admin-stats span{color:var(--muted);font-weight:700}
+  .admin-stats b{font-variant-numeric:tabular-nums}
+  .admin-player h5{margin:14px 0 6px;font-size:14.5px;font-weight:900}
+  .admin-mini-list{list-style:none;padding:0;margin:0;font-size:13.5px}
+  .admin-mini-list li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line)}
+  .admin-mini-list li:last-child{border-bottom:0}
+  .admin-mini-list .when{color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+  .admin-mini-list .amt{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .admin-empty{color:var(--muted);font-size:13.5px;margin:4px 0}
+  .admin-controls{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:12px}
+  .admin-amount-input{
+    width:100%;min-width:0;padding:12px;font-size:17px;font-weight:900;text-align:center;
+    border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);
+  }
+  .admin-amount-input:focus{outline:none;border-color:var(--pink)}
+  .admin-small-btn{
+    border:0;border-radius:14px;padding:12px 16px;font-size:15px;font-weight:900;
+    background:var(--pink);color:#fff;white-space:nowrap;
+  }
+  .admin-small-btn.secondary{background:var(--pink-soft);color:var(--pink-dark)}
+  .admin-small-btn.danger{background:#ffe0e0;color:#b42318}
+  @media (prefers-color-scheme: dark){ .admin-small-btn.danger{background:#4d1414;color:#ffc9c9} }
+  .admin-small-btn:disabled{opacity:.5;cursor:default}
+  .admin-wide-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .admin-msg{min-height:22px;text-align:center;font-size:14.5px;font-weight:700;color:var(--pink-dark);margin:0 0 12px}
+
+  .confetti{position:fixed;top:-14px;z-index:55;width:9px;height:14px;border-radius:2px;pointer-events:none}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin:26px 0 0;line-height:1.7}
+</style>
+</head>
+<body>
+<main>
+  <p class="hearts">♥ ♥ ♥</p>
+  <h1 id="pageTitle">7寶的專屬輪盤</h1>
+  <p class="subtitle">每天凌晨 <b>00:00</b> 重置，一天轉一次<br>累積滿 <b>1000 元</b>，就可以找涂程皓換現金</p>
+
+  <!-- 授權碼登入（紀錄存在後台，換手機／從 LINE、IG 開都還在） -->
+  <section class="login-card" id="loginCard" aria-labelledby="loginTitle">
+    <h2 id="loginTitle">🔑 輸入授權碼</h2>
+    <p>輸入涂程皓給妳的授權碼登入，<br>累積金額和紀錄都存在後台，不會消失。</p>
+    <form id="loginForm">
+      <input class="code-input" id="loginInput" type="text" autocomplete="off" autocapitalize="characters"
+             spellcheck="false" placeholder="例如 7BAO-XXXX-XXXX" aria-label="授權碼">
+      <p class="login-error" id="loginError" role="alert"></p>
+      <button class="login-btn" id="loginBtn" type="submit">登入</button>
+    </form>
+    <p class="login-note">這支手機會記住授權碼，下次打開自動登入。<br>登入後可以按「修改授權碼」自己設定一組好記的。<br>授權碼不要傳給別人喔。</p>
+  </section>
+
+  <div class="account-bar" id="accountBar">
+    <span>已登入：<b id="accountName">7寶</b></span>
+    <button class="logout-btn" id="changeCodeBtn" type="button">修改授權碼</button>
+    <button class="logout-btn" id="logoutBtn" type="button">登出／切換授權碼</button>
+  </div>
+
+  <div id="gameContent">
+    <div class="wheel-wrap">
+      <div class="pointer" aria-hidden="true"></div>
+      <div class="wheel" id="wheel" role="img" aria-label="幸運輪盤，獎項包含 5 元、10 元、50 元、100 元、500 元與 1000 元"></div>
+      <div class="hub"><span class="big">7寶</span><span class="small">專屬輪盤</span></div>
+    </div>
+
+    <p class="status" id="status">載入中…</p>
+    <button class="spin-btn" id="spinBtn" type="button">開始轉輪盤</button>
+    <button class="refresh-btn" id="refreshBtn" type="button">重新連線後台</button>
+    <button class="test-btn" id="testBtn" type="button">測試轉動（不累積金額）</button>
+
+    <div class="result" id="result" role="status"></div>
+
+    <div class="redeem" id="redeemBox">
+      <p>🎉 滿 1000 元可以找涂程皓換現金！<br>按右下角的「兌換」按鈕就可以兌換</p>
+    </div>
+
+    <section class="card" aria-labelledby="historyTitle">
+      <h2 id="historyTitle">🧾 兌換歷史紀錄</h2>
+      <div class="redeemed-total"><span>已兌換總金額</span><strong id="redeemedTotalValue">0 元</strong></div>
+      <ul class="history-list" id="historyList"></ul>
+      <p class="history-empty" id="historyEmpty">尚無兌換紀錄</p>
+      <h3>🎡 最近抽獎紀錄</h3>
+      <ul class="history-list" id="spinHistoryList"></ul>
+      <p class="history-empty" id="spinHistoryEmpty">尚無抽獎紀錄</p>
+      <p class="note" style="margin:12px 0 0">紀錄都存在後台，用授權碼登入就看得到，換手機、從 LINE／IG 開連結都不會消失。</p>
+    </section>
+
+    <section class="card" aria-labelledby="rulesTitle">
+      <h2 id="rulesTitle">獎項與機率</h2>
+      <ul class="legend" id="legend"></ul>
+      <p class="note" style="margin:12px 0 0">為方便看清數字，輪盤區塊大小有放大調整，不代表實際機率；實際中獎機率依上方列表，抽獎由後台依此機率判定。每天以台灣時間（Asia/Taipei）00:00 重置，一天只能正式轉一次；測試轉動可無限次，不累積金額、也不影響正式次數。</p>
+    </section>
+
+    <section class="card" aria-labelledby="remindTitle">
+      <h2 id="remindTitle">⏰ 每天 00:00 提醒我</h2>
+      <p style="margin:0">網頁關閉時沒辦法自己跳出提醒，所以用 iPhone 行事曆幫忙：按下按鈕下載提醒檔，加入後每天 00:00 會響鈴通知妳可以轉輪盤。</p>
+      <button class="action-btn" id="icsBtn" type="button">加入每日 00:00 提醒（行事曆）</button>
+      <ol style="margin-top:14px">
+        <li>按上方按鈕，下載「7寶的專屬輪盤提醒.ics」。</li>
+        <li>點開下載的檔案，選擇「加入行事曆」或「全部加入」。</li>
+        <li>確認事件「🎡 可以轉7寶的專屬輪盤了！」每天 00:00 重複、含鬧鈴，按「加入」就完成。</li>
+      </ol>
+      <p class="note" style="margin:12px 0 0">也可以改用「提醒事項」App：新增提醒事項 → 時間設 00:00 → 重複選「每天」。若想在頁面開著時也收到通知，可另外開啟下方通知；網頁未開啟時，以行事曆提醒為準。</p>
+      <button class="action-btn secondary" id="notifyBtn" type="button">開啟網頁通知</button>
+    </section>
+
+    <section class="card" aria-labelledby="installTitle">
+      <h2 id="installTitle">📱 加入 iPhone 主畫面</h2>
+      <ol>
+        <li>用 <b>Safari</b> 開啟這個公開連結，先輸入授權碼登入。</li>
+        <li>點下方工具列的「分享」圖示（方框加向上箭頭）。</li>
+        <li>往下滑，點「加入主畫面」。</li>
+        <li>名稱可改成「7寶的專屬輪盤」，點右上角「新增」。</li>
+        <li>之後每天點桌面圖示進來轉就好。</li>
+      </ol>
+      <p class="note" style="margin:12px 0 0">現在紀錄存在後台，就算從 LINE／IG 點連結進來、或換手機，只要輸入授權碼，累積金額都在。加入主畫面只是更方便，不用再擔心紀錄消失。</p>
+    </section>
+
+    <footer>每天一點小幸運，慢慢存滿 1000 元 ♥</footer>
+  </div>
+</main>
+
+<div class="total-box" id="totalBox" aria-live="polite">
+  <div class="total-head"><span class="label">累積金額</span><span class="value" id="totalValue">0 元</span></div>
+  <div class="goal" id="goalText">還差 1,000 元</div>
+  <div class="progress"><i id="progressBar"></i></div>
+  <button class="redeem-btn" id="redeemBtn" type="button" disabled>兌換・還差 1000 元</button>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle">確認兌換？</h3>
+    <div class="modal-amount" id="modalAmount">0 元</div>
+    <p id="modalText">同意後，累積金額會重置為 0，並把這筆金額加進兌換歷史紀錄。記得找涂程皓換現金喔！</p>
+    <p class="admin-error" id="exchangeError" role="alert"></p>
+    <div class="row">
+      <button class="cancel" id="modalCancel" type="button">不同意</button>
+      <button class="confirm" id="modalConfirm" type="button">同意</button>
+    </div>
+  </div>
+</div>
+
+<!-- 修改授權碼（登入後自己設定；不能自己註冊新帳號） -->
+<div class="modal-backdrop" id="changeCodeBackdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="changeCodeTitle">
+    <h3 id="changeCodeTitle">修改授權碼</h3>
+    <p>設定一組妳自己記得住的授權碼，之後登入就用新碼，舊碼會失效，累積金額和紀錄都不會變。<br>
+    格式：6–20 個字元，只能用英文字母、數字、- 或 _，開頭要是英文字母或數字。<br>
+    例如：<b>LOVE-520</b>、<b>7BAO_888</b></p>
+    <form id="changeCodeForm">
+      <input class="code-input" id="newCodeInput" type="text" autocomplete="off" autocapitalize="characters"
+             spellcheck="false" maxlength="20" placeholder="輸入新授權碼" aria-label="新授權碼">
+      <input class="code-input" id="newCodeConfirmInput" type="text" autocomplete="off" autocapitalize="characters"
+             spellcheck="false" maxlength="20" placeholder="再輸入一次新授權碼" aria-label="再次輸入新授權碼"
+             style="margin-top:12px">
+      <p class="admin-error" id="changeCodeError" role="alert"></p>
+      <div class="row">
+        <button class="cancel" id="changeCodeCancel" type="button">取消</button>
+        <button class="confirm" id="changeCodeSubmit" type="submit">確認修改</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 管理員登入（隱藏入口：連點主標題 5 次） -->
+<div class="modal-backdrop" id="adminBackdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+    <h3 id="adminTitle">管理員後台</h3>
+    <p>請輸入管理員碼</p>
+    <form id="adminForm">
+      <input class="code-input" id="adminInput" type="password" autocomplete="off" autocapitalize="characters"
+             spellcheck="false" aria-label="管理員碼" placeholder="ADMIN-XXXX-XXXX-XXXX">
+      <p class="admin-error" id="adminError" role="alert"></p>
+      <div class="row">
+        <button class="cancel" id="adminCancel" type="button">取消</button>
+        <button class="confirm" id="adminSubmit" type="submit">登入後台</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 管理員面板 -->
+<div class="modal-backdrop" id="adminPanelBackdrop">
+  <div class="modal admin-panel" role="dialog" aria-modal="true" aria-labelledby="adminPanelTitle">
+    <h3 id="adminPanelTitle">管理員後台</h3>
+    <p class="admin-msg" id="adminMsg" role="status"></p>
+    <div id="adminPlayers"></div>
+    <button class="action-btn secondary" id="adminRefreshBtn" type="button">重新整理</button>
+    <button class="action-btn secondary" id="adminPanelClose" type="button">關閉</button>
+  </div>
+</div>
+
+<!-- 管理員全部重置確認 -->
+<div class="modal-backdrop" id="resetBackdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <h3 id="resetTitle">確認全部重置？</h3>
+    <p id="resetText">這會把後台的累積金額、今日抽獎狀態、抽獎與兌換歷史全部歸零，無法復原。</p>
+    <div class="row">
+      <button class="cancel" id="resetCancel" type="button">不同意</button>
+      <button class="confirm" id="resetConfirm" type="button">同意重置</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  // prob = 實際中獎機率（後台判定）；visual = 輪盤區塊視覺比例（放大讓數字塞得進去）
+  var PRIZES = [
+    { amount: 5,    prob: 70,  visual: 34, font: 48, color: "#ff8fab", text: "#5b1530" },
+    { amount: 10,   prob: 18,  visual: 20, font: 38, color: "#ffd166", text: "#5c3d00" },
+    { amount: 50,   prob: 8,   visual: 16, font: 34, color: "#7bd3a8", text: "#0d4028" },
+    { amount: 100,  prob: 2.5, visual: 12, font: 30, color: "#6ec1e4", text: "#0b3550" },
+    { amount: 500,  prob: 1,   visual: 10, font: 28, color: "#b388ff", text: "#2e1065" },
+    { amount: 1000, prob: 0.5, visual: 8,  font: 26, color: "#ff5d5d", text: "#ffffff" }
+  ];
+  var GOAL = 1000;
+  var SUPABASE_URL = "https://rphhpexmtyhrvwxmrhxn.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_erEEr9us5guwAyG_xRnc5g_DdoVdoQe"; // Publishable key，可公開
+  var CODE_STORAGE_KEY = "7bao-wheel-auth-code"; // 只記住授權碼方便自動登入，紀錄都在後台
+
+  var loginCard = document.getElementById("loginCard");
+  var loginForm = document.getElementById("loginForm");
+  var loginInput = document.getElementById("loginInput");
+  var loginBtn = document.getElementById("loginBtn");
+  var loginError = document.getElementById("loginError");
+  var accountBar = document.getElementById("accountBar");
+  var accountName = document.getElementById("accountName");
+  var gameContent = document.getElementById("gameContent");
+  var totalBox = document.getElementById("totalBox");
+  var wheelEl = document.getElementById("wheel");
+  var spinBtn = document.getElementById("spinBtn");
+  var testBtn = document.getElementById("testBtn");
+  var refreshBtn = document.getElementById("refreshBtn");
+  var statusEl = document.getElementById("status");
+  var resultEl = document.getElementById("result");
+  var totalValueEl = document.getElementById("totalValue");
+  var goalTextEl = document.getElementById("goalText");
+  var progressBarEl = document.getElementById("progressBar");
+  var redeemBox = document.getElementById("redeemBox");
+  var redeemBtn = document.getElementById("redeemBtn");
+  var redeemedTotalEl = document.getElementById("redeemedTotalValue");
+  var historyListEl = document.getElementById("historyList");
+  var historyEmptyEl = document.getElementById("historyEmpty");
+  var spinHistoryListEl = document.getElementById("spinHistoryList");
+  var spinHistoryEmptyEl = document.getElementById("spinHistoryEmpty");
+  var toastEl = document.getElementById("toast");
+
+  var authCode = null;       // 目前登入的授權碼（記憶體）
+  var serverState = null;    // 後台回傳的玩家狀態（唯一真相）
+  var loggingIn = false;
+  var spinBusy = false;      // 正式抽獎進行中（連後台+動畫）
+  var testSpinning = false;
+  var exchangeBusy = false;
+  var connectionError = false;
+  var rotation = 0;
+
+  /* ---------- 台灣時間 ---------- */
+  function taipeiParts(date){
+    var parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(date);
+    var out = {};
+    parts.forEach(function(p){ out[p.type] = p.value; });
+    return { year: +out.year, month: +out.month, day: +out.day };
+  }
+  function todayKey(){
+    var p = taipeiParts(new Date());
+    return p.year + "-" + String(p.month).padStart(2,"0") + "-" + String(p.day).padStart(2,"0");
+  }
+  function nextMidnightTs(){
+    var p = taipeiParts(new Date());
+    return Date.UTC(p.year, p.month - 1, p.day + 1, 0, 0, 0) - 8 * 60 * 60 * 1000;
+  }
+  function fmtCountdown(ms){
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return String(h).padStart(2,"0") + ":" + String(m).padStart(2,"0") + ":" + String(sec).padStart(2,"0");
+  }
+  function fmtTime(ts){
+    return new Intl.DateTimeFormat("zh-TW", {
+      timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hour12: false
+    }).format(new Date(ts));
+  }
+  function fmtMoney(n){ return Number(n || 0).toLocaleString("zh-TW"); }
+
+  /* ---------- Supabase RPC ---------- */
+  function rpc(fn, body){
+    var controller = ("AbortController" in window) ? new AbortController() : null;
+    var timer = controller ? setTimeout(function(){ controller.abort(); }, 15000) : null;
+    return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
+      method: "POST",
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body || {}),
+      signal: controller ? controller.signal : undefined
+    }).then(function(res){
+      if (timer) clearTimeout(timer);
+      if (!res.ok) throw new Error("http_" + res.status);
+      return res.json();
+    }).catch(function(err){
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+  function normalizeCode(code){ return String(code || "").trim().toUpperCase(); }
+
+  var toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 4200);
+  }
+
+  /* ---------- 畫輪盤 ---------- */
+  function polar(cx, cy, r, angleDeg){
+    var rad = (angleDeg - 90) * Math.PI / 180;
+    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+  }
+  function buildWheel(){
+    var size = 400, cx = 200, cy = 200, r = 196;
+    var start = 0, paths = "", labels = "";
+    PRIZES.forEach(function(p){
+      var sweep = p.visual / 100 * 360;
+      var end = start + sweep;
+      p.start = start; p.end = end; p.center = start + sweep / 2;
+      var a = polar(cx, cy, r, start), b = polar(cx, cy, r, end);
+      var large = sweep > 180 ? 1 : 0;
+      paths += '<path d="M' + cx + ' ' + cy + ' L' + a[0].toFixed(2) + ' ' + a[1].toFixed(2) +
+               ' A' + r + ' ' + r + ' 0 ' + large + ' 1 ' + b[0].toFixed(2) + ' ' + b[1].toFixed(2) +
+               ' Z" fill="' + p.color + '" stroke="#ffffff" stroke-width="2.5"/>';
+      var lp = polar(cx, cy, r * 0.68, p.center);
+      labels += '<text x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" fill="' + p.text + '"' +
+                ' font-size="' + p.font + '" font-weight="900" text-anchor="middle" dominant-baseline="middle">' +
+                p.amount + '</text>';
+      start = end;
+    });
+    wheelEl.innerHTML = '<svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true">' + paths + labels + '</svg>';
+  }
+  function buildLegend(){
+    var html = "";
+    PRIZES.forEach(function(p){
+      html += '<li><span class="dot" style="background:' + p.color + '"></span>' +
+              '<span class="prize">' + p.amount + ' 元</span>' +
+              '<span class="prob">' + p.prob + '%</span></li>';
+    });
+    document.getElementById("legend").innerHTML = html;
+  }
+  function prizeByAmount(amount){
+    for (var i = 0; i < PRIZES.length; i++) if (PRIZES[i].amount === amount) return PRIZES[i];
+    return PRIZES[0];
+  }
+  function spinTo(prize, onDone){
+    var sweep = prize.end - prize.start;
+    var margin = Math.min(sweep * 0.22, 6);
+    var targetAngle = prize.start + margin + Math.random() * Math.max(0.1, sweep - margin * 2);
+    var finalMod = (360 - targetAngle) % 360;
+    var currentMod = ((rotation % 360) + 360) % 360;
+    var delta = ((finalMod - currentMod) + 360) % 360;
+    rotation += 360 * 6 + delta;
+    wheelEl.style.transform = "rotate(" + rotation + "deg)";
+    setTimeout(onDone, 5350);
+  }
+  function confetti(){
+    var colors = PRIZES.map(function(p){ return p.color; });
+    for (var i = 0; i < 70; i++) {
+      var piece = document.createElement("div");
+      piece.className = "confetti";
+      piece.style.left = Math.random() * 100 + "vw";
+      piece.style.background = colors[i % colors.length];
+      document.body.appendChild(piece);
+      var fall = 2400 + Math.random() * 1800;
+      piece.animate([
+        { transform: "translateY(0) rotate(0deg)", opacity: 1 },
+        { transform: "translateY(105vh) rotate(" + (540 + Math.random() * 540) + "deg)", opacity: 0.85 }
+      ], { duration: fall, delay: Math.random() * 350, easing: "cubic-bezier(.2,.6,.4,1)" })
+      .onfinish = (function(el){ return function(){ el.remove(); }; })(piece);
+    }
+  }
+
+  /* ---------- 畫面更新（全部以後台狀態為準） ---------- */
+  function renderHistory(){
+    var exchanges = (serverState && serverState.exchanges) || [];
+    var spins = (serverState && serverState.spins) || [];
+    redeemedTotalEl.textContent = fmtMoney(serverState ? serverState.total_exchanged : 0) + " 元";
+    historyListEl.innerHTML = "";
+    exchanges.forEach(function(h){
+      var li = document.createElement("li");
+      var when = document.createElement("span");
+      when.className = "when";
+      when.textContent = fmtTime(h.created_at);
+      var amt = document.createElement("span");
+      amt.className = "amt";
+      amt.textContent = fmtMoney(h.amount) + " 元";
+      li.appendChild(when); li.appendChild(amt);
+      historyListEl.appendChild(li);
+    });
+    historyEmptyEl.style.display = exchanges.length ? "none" : "block";
+    spinHistoryListEl.innerHTML = "";
+    spins.forEach(function(s){
+      var li = document.createElement("li");
+      var when = document.createElement("span");
+      when.className = "when";
+      when.textContent = String(s.spin_date || "").replace(/-/g, "/");
+      var amt = document.createElement("span");
+      amt.className = "amt";
+      amt.textContent = "+" + fmtMoney(s.prize) + " 元（累積 " + fmtMoney(s.balance_after) + "）";
+      li.appendChild(when); li.appendChild(amt);
+      spinHistoryListEl.appendChild(li);
+    });
+    spinHistoryEmptyEl.style.display = spins.length ? "none" : "block";
+  }
+  function render(){
+    var loggedIn = !!serverState;
+    loginCard.classList.toggle("show", !loggedIn);
+    accountBar.classList.toggle("show", loggedIn);
+    gameContent.classList.toggle("show", loggedIn);
+    totalBox.classList.toggle("show", loggedIn);
+    if (!loggedIn) return;
+
+    accountName.textContent = serverState.display_name || "7寶";
+    var balance = Number(serverState.balance || 0);
+    totalValueEl.textContent = fmtMoney(balance) + " 元";
+    progressBarEl.style.width = Math.min(100, balance / GOAL * 100) + "%";
+    goalTextEl.textContent = balance >= GOAL
+      ? "已滿 1000 元，可以換現金！"
+      : "還差 " + fmtMoney(GOAL - balance) + " 元";
+    redeemBox.classList.toggle("show", balance >= GOAL && !spinBusy && !testSpinning);
+    var canRedeem = balance >= GOAL && !spinBusy && !testSpinning && !exchangeBusy;
+    redeemBtn.disabled = !canRedeem;
+    redeemBtn.textContent = exchangeBusy ? "兌換中…"
+      : balance >= GOAL ? "兌換 " + fmtMoney(balance) + " 元"
+      : "兌換・還差 " + fmtMoney(GOAL - balance) + " 元";
+    renderHistory();
+    testBtn.disabled = spinBusy || testSpinning;
+    testBtn.textContent = testSpinning ? "測試轉動中…" : "測試轉動（不累積金額）";
+    refreshBtn.classList.toggle("show", connectionError && !spinBusy);
+
+    if (spinBusy) {
+      spinBtn.disabled = true;
+      spinBtn.textContent = "轉動中…";
+      statusEl.innerHTML = "好運轉動中，祝妳中大獎！";
+    } else if (testSpinning) {
+      spinBtn.disabled = true;
+      spinBtn.textContent = serverState.can_spin ? "開始轉輪盤" : "今日已抽，明天再來";
+      statusEl.innerHTML = "測試轉動中…（<b>不累積金額</b>）";
+    } else if (connectionError) {
+      spinBtn.disabled = true;
+      spinBtn.textContent = "連不上後台";
+      statusEl.innerHTML = "⚠️ 連不上後台，紀錄沒有變動<br>請檢查網路後按「重新連線後台」";
+    } else if (!serverState.can_spin) {
+      spinBtn.disabled = true;
+      spinBtn.textContent = "今日已抽，明天再來";
+      statusEl.innerHTML = "今天已經轉過囉" +
+        (serverState.last_prize ? "，抽中 <b>" + fmtMoney(serverState.last_prize) + " 元</b>" : "") +
+        "<br>下一次可抽還有 <span class='countdown' id='countdown'>" +
+        fmtCountdown(nextMidnightTs() - Date.now()) + "</span>";
+    } else {
+      spinBtn.disabled = false;
+      spinBtn.textContent = "開始轉輪盤";
+      statusEl.innerHTML = "今天還沒轉，<b>現在就可以抽</b>！";
+    }
+  }
+
+  /* ---------- 登入 / 登出 ---------- */
+  function rememberCode(code){
+    try {
+      if (code) localStorage.setItem(CODE_STORAGE_KEY, code);
+      else localStorage.removeItem(CODE_STORAGE_KEY);
+    } catch (e) { /* 記不住也沒關係，下次再輸入 */ }
+  }
+  function rememberedCode(){
+    try { return localStorage.getItem(CODE_STORAGE_KEY) || ""; } catch (e) { return ""; }
+  }
+  function setLoginBusy(busy, text){
+    loggingIn = busy;
+    loginBtn.disabled = busy;
+    loginInput.disabled = busy;
+    loginBtn.textContent = busy ? (text || "登入中…") : "登入";
+  }
+  function doLogin(code, isAuto){
+    code = normalizeCode(code);
+    if (!code) {
+      loginError.textContent = "請先輸入授權碼";
+      loginInput.focus();
+      return Promise.resolve(false);
+    }
+    if (loggingIn) return Promise.resolve(false);
+    setLoginBusy(true, isAuto ? "自動登入中…" : "登入中…");
+    loginError.textContent = "";
+    return rpc("wheel_login", { p_code: code }).then(function(res){
+      setLoginBusy(false);
+      if (res && res.ok && res.state) {
+        authCode = code;
+        serverState = res.state;
+        connectionError = false;
+        rememberCode(code);
+        loginInput.value = "";
+        resultEl.classList.remove("show", "test");
+        render();
+        if (!isAuto) toast("登入成功，歡迎回來 " + (serverState.display_name || "") + " ♥");
+        return true;
+      }
+      // 授權碼錯誤：不進遊戲，清掉記住的舊碼
+      authCode = null;
+      serverState = null;
+      rememberCode(null);
+      loginError.textContent = "授權碼不正確，請確認有沒有打錯，再試一次";
+      render();
+      loginInput.focus();
+      loginInput.select();
+      return false;
+    }).catch(function(){
+      setLoginBusy(false);
+      loginError.textContent = "連不上後台，請檢查網路後再按一次登入";
+      render();
+      return false;
+    });
+  }
+  loginForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    doLogin(loginInput.value, false);
+  });
+  document.getElementById("logoutBtn").addEventListener("click", function(){
+    if (spinBusy || testSpinning || exchangeBusy) return;
+    authCode = null;
+    serverState = null;
+    connectionError = false;
+    rememberCode(null);
+    loginError.textContent = "";
+    resultEl.classList.remove("show", "test");
+    render();
+    loginInput.focus();
+    toast("已登出，輸入授權碼可以再登入");
+  });
+  /* ---------- 修改授權碼（自己設定；不開放註冊新帳號） ---------- */
+  var changeCodeBackdrop = document.getElementById("changeCodeBackdrop");
+  var newCodeInput = document.getElementById("newCodeInput");
+  var newCodeConfirmInput = document.getElementById("newCodeConfirmInput");
+  var changeCodeError = document.getElementById("changeCodeError");
+  var changeCodeSubmit = document.getElementById("changeCodeSubmit");
+  var changeCodeCancel = document.getElementById("changeCodeCancel");
+  var changeCodeBusy = false;
+  document.getElementById("changeCodeBtn").addEventListener("click", function(){
+    if (!authCode || spinBusy || testSpinning || exchangeBusy) return;
+    newCodeInput.value = "";
+    newCodeConfirmInput.value = "";
+    changeCodeError.textContent = "";
+    changeCodeBackdrop.classList.add("show");
+    setTimeout(function(){ newCodeInput.focus(); }, 50);
+  });
+  changeCodeCancel.addEventListener("click", function(){
+    if (!changeCodeBusy) changeCodeBackdrop.classList.remove("show");
+  });
+  changeCodeBackdrop.addEventListener("click", function(e){
+    if (e.target === changeCodeBackdrop && !changeCodeBusy) changeCodeBackdrop.classList.remove("show");
+  });
+  document.getElementById("changeCodeForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    if (!authCode || changeCodeBusy) return;
+    var newCode = normalizeCode(newCodeInput.value);
+    var confirmCode = normalizeCode(newCodeConfirmInput.value);
+    if (!/^[A-Z0-9][A-Z0-9_-]{5,19}$/.test(newCode)) {
+      changeCodeError.textContent = "格式不對：要 6–20 個字元，只能用英文字母、數字、- 或 _，開頭要是英文字母或數字";
+      newCodeInput.focus();
+      return;
+    }
+    if (newCode !== confirmCode) {
+      changeCodeError.textContent = "兩次輸入的新授權碼不一樣，請再確認一次";
+      newCodeConfirmInput.focus();
+      newCodeConfirmInput.select();
+      return;
+    }
+    if (newCode === authCode) {
+      changeCodeError.textContent = "新授權碼跟現在的一樣，換一組新的吧";
+      return;
+    }
+    changeCodeBusy = true;
+    changeCodeSubmit.disabled = true;
+    changeCodeCancel.disabled = true;
+    newCodeInput.disabled = true;
+    newCodeConfirmInput.disabled = true;
+    changeCodeSubmit.textContent = "修改中…";
+    changeCodeError.textContent = "";
+    rpc("wheel_change_code", { p_code: authCode, p_new_code: newCode }).then(function(res){
+      changeCodeBusy = false;
+      changeCodeSubmit.disabled = false;
+      changeCodeCancel.disabled = false;
+      newCodeInput.disabled = false;
+      newCodeConfirmInput.disabled = false;
+      changeCodeSubmit.textContent = "確認修改";
+      if (res && res.ok) {
+        authCode = newCode;
+        rememberCode(newCode); // 這支手機記住新碼，下次自動登入
+        if (res.state) serverState = res.state; // 同一帳號，金額與紀錄不變
+        connectionError = false;
+        changeCodeBackdrop.classList.remove("show");
+        render();
+        toast("授權碼修改成功！之後請用新碼登入，舊碼已經失效 ♥");
+        return;
+      }
+      if (res && res.error === "code_already_used") {
+        changeCodeError.textContent = "這組授權碼已經有人用了，換一組試試";
+      } else if (res && res.error === "invalid_new_code_format") {
+        changeCodeError.textContent = "格式不對：要 6–20 個字元，只能用英文字母、數字、- 或 _，開頭要是英文字母或數字";
+      } else if (res && res.error === "invalid_code") {
+        changeCodeBackdrop.classList.remove("show");
+        forceLogout("授權碼失效，請重新輸入");
+      } else {
+        changeCodeError.textContent = "修改失敗，舊授權碼還可以用，請稍後再試";
+      }
+    }).catch(function(){
+      changeCodeBusy = false;
+      changeCodeSubmit.disabled = false;
+      changeCodeCancel.disabled = false;
+      newCodeInput.disabled = false;
+      newCodeConfirmInput.disabled = false;
+      changeCodeSubmit.textContent = "確認修改";
+      changeCodeError.textContent = "連不上後台，沒有修改成功，舊授權碼還可以用。檢查網路後再試";
+    });
+  });
+
+  // 後台說授權碼失效時，回到登入畫面
+  function forceLogout(msg){
+    authCode = null;
+    serverState = null;
+    connectionError = false;
+    rememberCode(null);
+    loginError.textContent = msg || "授權碼失效，請重新輸入";
+    render();
+  }
+  // 重新向後台拿最新狀態（不動金額）
+  function refreshState(){
+    if (!authCode) return Promise.resolve(false);
+    return rpc("wheel_login", { p_code: authCode }).then(function(res){
+      if (res && res.ok && res.state) {
+        serverState = res.state;
+        connectionError = false;
+        render();
+        return true;
+      }
+      forceLogout("授權碼失效，請重新輸入");
+      return false;
+    }).catch(function(){
+      connectionError = true;
+      render();
+      return false;
+    });
+  }
+  refreshBtn.addEventListener("click", function(){
+    refreshBtn.disabled = true;
+    refreshBtn.textContent = "連線中…";
+    refreshState().then(function(ok){
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = "重新連線後台";
+      if (ok) toast("已連上後台，紀錄是最新的 ♥");
+    });
+  });
+
+  /* ---------- 正式抽獎（後台判定獎項，再轉到該區塊） ---------- */
+  spinBtn.addEventListener("click", function(){
+    if (!authCode || !serverState || spinBusy || testSpinning || connectionError) return;
+    if (!serverState.can_spin) return;
+    spinBusy = true;
+    resultEl.classList.remove("show", "test");
+    render();
+    rpc("wheel_spin", { p_code: authCode }).then(function(res){
+      if (res && res.ok && res.state) {
+        var prize = prizeByAmount(Number(res.prize));
+        spinTo(prize, function(){
+          serverState = res.state;
+          spinBusy = false;
+          connectionError = false;
+          render();
+          var msg;
+          if (prize.amount >= 1000) msg = "天啊！直接抽中最大獎！";
+          else if (prize.amount >= 500) msg = "超級幸運，大獎入袋！";
+          else if (prize.amount >= 100) msg = "太棒了，運氣很好！";
+          else if (prize.amount >= 50) msg = "不錯喔，繼續累積！";
+          else msg = "小小幸運，慢慢存起來！";
+          var balance = Number(serverState.balance || 0);
+          resultEl.innerHTML = msg + "<br><span class='amount'>+" + fmtMoney(prize.amount) + " 元</span><br>" +
+            "目前累積 <b>" + fmtMoney(balance) + " 元</b>" +
+            (balance >= GOAL
+              ? "<br>🎉 滿 1000 元可以找涂程皓換現金！"
+              : "，距離 1000 元還差 " + fmtMoney(GOAL - balance) + " 元");
+          resultEl.classList.add("show");
+          resultEl.classList.remove("test");
+          confetti();
+          if (balance >= GOAL) toast("🎉 滿 1000 元可以找涂程皓換現金！");
+        });
+        return;
+      }
+      spinBusy = false;
+      if (res && res.error === "already_spun") {
+        if (res.state) serverState = res.state;
+        connectionError = false;
+        render();
+        resultEl.innerHTML = "今天已經轉過囉" +
+          (res.prize ? "，抽中 <b>" + fmtMoney(res.prize) + " 元</b>" : "") +
+          "<br>明天 00:00 後可以再轉一次 ♥";
+        resultEl.classList.add("show");
+        resultEl.classList.remove("test");
+        return;
+      }
+      if (res && res.error === "invalid_code") {
+        forceLogout("授權碼失效，請重新輸入");
+        return;
+      }
+      connectionError = true;
+      render();
+      toast("⚠️ 後台回應異常，金額沒有變動，請按「重新連線後台」確認");
+    }).catch(function(){
+      // 連不上後台：不本地抽獎、不改金額
+      spinBusy = false;
+      connectionError = true;
+      render();
+      toast("⚠️ 連不上後台，沒有抽獎、金額也沒變。檢查網路後再試");
+    });
+  });
+
+  /* ---------- 測試轉動（本地無限次，不呼叫後台） ---------- */
+  function pickTestPrize(){
+    var roll = Math.random() * 100, acc = 0;
+    for (var i = 0; i < PRIZES.length; i++) {
+      acc += PRIZES[i].prob;
+      if (roll < acc) return PRIZES[i];
+    }
+    return PRIZES[0];
+  }
+  testBtn.addEventListener("click", function(){
+    if (spinBusy || testSpinning || !serverState) return;
+    var prize = pickTestPrize();
+    testSpinning = true;
+    resultEl.classList.remove("show", "test");
+    render();
+    spinTo(prize, function(){
+      testSpinning = false;
+      render();
+      resultEl.innerHTML = "<span class='test-tag'>測試結果・不累積</span><br>" +
+        "<span class='amount'>" + fmtMoney(prize.amount) + " 元</span><br>" +
+        "這是測試轉動，不會增加累積金額，今日正式次數也不受影響。可以再按一次繼續測試！";
+      resultEl.classList.add("show", "test");
+    });
+  });
+
+  /* ---------- 兌換（後台執行） ---------- */
+  var backdrop = document.getElementById("modalBackdrop");
+  var modalConfirm = document.getElementById("modalConfirm");
+  var modalCancel = document.getElementById("modalCancel");
+  var exchangeError = document.getElementById("exchangeError");
+  redeemBtn.addEventListener("click", function(){
+    if (!serverState || Number(serverState.balance || 0) < GOAL || spinBusy || testSpinning || exchangeBusy) return;
+    document.getElementById("modalAmount").textContent = fmtMoney(serverState.balance) + " 元";
+    document.getElementById("modalText").textContent =
+      "本次兌換金額如上。同意後，累積金額會重置為 0，並把這筆金額加進兌換歷史紀錄。記得找涂程皓換現金喔！";
+    exchangeError.textContent = "";
+    backdrop.classList.add("show");
+  });
+  modalCancel.addEventListener("click", function(){
+    if (!exchangeBusy) backdrop.classList.remove("show");
+  });
+  backdrop.addEventListener("click", function(e){
+    if (e.target === backdrop && !exchangeBusy) backdrop.classList.remove("show");
+  });
+  modalConfirm.addEventListener("click", function(){
+    if (!authCode || exchangeBusy) return;
+    exchangeBusy = true;
+    modalConfirm.disabled = true;
+    modalCancel.disabled = true;
+    modalConfirm.textContent = "兌換中…";
+    exchangeError.textContent = "";
+    render();
+    rpc("wheel_exchange", { p_code: authCode }).then(function(res){
+      exchangeBusy = false;
+      modalConfirm.disabled = false;
+      modalCancel.disabled = false;
+      modalConfirm.textContent = "同意";
+      if (res && res.ok && res.state) {
+        serverState = res.state;
+        connectionError = false;
+        backdrop.classList.remove("show");
+        resultEl.classList.remove("show", "test");
+        render();
+        toast("已兌換 " + fmtMoney(res.amount) + " 元，累積金額已重置 ♥");
+        return;
+      }
+      if (res && res.error === "balance_below_1000") {
+        if (res.state) serverState = res.state;
+        backdrop.classList.remove("show");
+        render();
+        toast("累積金額還沒滿 1000 元，先繼續累積喔");
+        return;
+      }
+      if (res && res.error === "invalid_code") {
+        backdrop.classList.remove("show");
+        forceLogout("授權碼失效，請重新輸入");
+        return;
+      }
+      exchangeError.textContent = "後台回應異常，請關閉後重新整理確認紀錄";
+      render();
+    }).catch(function(){
+      exchangeBusy = false;
+      modalConfirm.disabled = false;
+      modalCancel.disabled = false;
+      modalConfirm.textContent = "同意";
+      exchangeError.textContent = "連不上後台，沒有兌換。檢查網路後再試一次";
+      render();
+    });
+  });
+
+  /* ---------- 管理員後台（隱藏入口：連點主標題 5 次） ---------- */
+  var titleEl = document.getElementById("pageTitle");
+  var adminBackdrop = document.getElementById("adminBackdrop");
+  var adminInput = document.getElementById("adminInput");
+  var adminError = document.getElementById("adminError");
+  var adminSubmit = document.getElementById("adminSubmit");
+  var adminPanelBackdrop = document.getElementById("adminPanelBackdrop");
+  var adminPlayersEl = document.getElementById("adminPlayers");
+  var adminMsg = document.getElementById("adminMsg");
+  var resetBackdrop = document.getElementById("resetBackdrop");
+  var titleTaps = [];
+  var adminCode = null;      // 只存記憶體，不記住
+  var adminBusy = false;
+  var pendingResetPlayer = null;
+
+  titleEl.addEventListener("click", function(){
+    if (spinBusy || testSpinning) { titleTaps = []; return; }
+    var now = Date.now();
+    titleTaps = titleTaps.filter(function(t){ return now - t < 2500; });
+    titleTaps.push(now);
+    if (titleTaps.length >= 5) {
+      titleTaps = [];
+      adminInput.value = "";
+      adminError.textContent = "";
+      adminBackdrop.classList.add("show");
+      setTimeout(function(){ adminInput.focus(); }, 50);
+    }
+  });
+  document.getElementById("adminCancel").addEventListener("click", function(){
+    adminBackdrop.classList.remove("show");
+    adminInput.value = "";
+  });
+  adminBackdrop.addEventListener("click", function(e){
+    if (e.target === adminBackdrop) adminBackdrop.classList.remove("show");
+  });
+  document.getElementById("adminPanelClose").addEventListener("click", function(){
+    adminPanelBackdrop.classList.remove("show");
+    adminCode = null;
+    // 管理員改過金額時，玩家畫面也同步最新狀態
+    if (authCode) refreshState();
+  });
+
+  function adminStat(label, value){
+    var wrap = document.createElement("div");
+    var s = document.createElement("span");
+    s.textContent = label + "：";
+    var b = document.createElement("b");
+    b.textContent = value;
+    wrap.appendChild(s); wrap.appendChild(b);
+    return wrap;
+  }
+  function adminMiniList(title, items, emptyText){
+    var frag = document.createDocumentFragment();
+    var h = document.createElement("h5");
+    h.textContent = title;
+    frag.appendChild(h);
+    if (!items.length) {
+      var p = document.createElement("p");
+      p.className = "admin-empty";
+      p.textContent = emptyText;
+      frag.appendChild(p);
+      return frag;
+    }
+    var ul = document.createElement("ul");
+    ul.className = "admin-mini-list";
+    items.slice(0, 5).forEach(function(item){
+      var li = document.createElement("li");
+      var when = document.createElement("span");
+      when.className = "when";
+      when.textContent = item.when;
+      var amt = document.createElement("span");
+      amt.className = "amt";
+      amt.textContent = item.amt;
+      li.appendChild(when); li.appendChild(amt);
+      ul.appendChild(li);
+    });
+    frag.appendChild(ul);
+    return frag;
+  }
+  function renderAdminPlayers(players){
+    adminPlayersEl.innerHTML = "";
+    if (!players.length) {
+      var p = document.createElement("p");
+      p.className = "admin-empty";
+      p.textContent = "後台目前沒有玩家";
+      adminPlayersEl.appendChild(p);
+      return;
+    }
+    players.forEach(function(player){
+      var card = document.createElement("div");
+      card.className = "admin-player";
+      var h = document.createElement("h4");
+      h.textContent = player.display_name || "玩家";
+      card.appendChild(h);
+      var stats = document.createElement("div");
+      stats.className = "admin-stats";
+      stats.appendChild(adminStat("累積金額", fmtMoney(player.balance) + " 元"));
+      stats.appendChild(adminStat("已兌換總額", fmtMoney(player.total_exchanged) + " 元"));
+      stats.appendChild(adminStat("今日狀態", player.can_spin ? "尚未抽獎" : "已抽獎"));
+      stats.appendChild(adminStat("上次獎項", player.last_prize ? fmtMoney(player.last_prize) + " 元" : "—"));
+      stats.appendChild(adminStat("上次抽獎日", player.last_spin_date || "—"));
+      stats.appendChild(adminStat("後台日期", player.today || "—"));
+      card.appendChild(stats);
+      card.appendChild(adminMiniList("最近抽獎",
+        (player.spins || []).map(function(s){
+          return { when: String(s.spin_date || "").replace(/-/g, "/"),
+                   amt: "+" + fmtMoney(s.prize) + " 元（累積 " + fmtMoney(s.balance_after) + "）" };
+        }), "尚無抽獎紀錄"));
+      card.appendChild(adminMiniList("最近兌換",
+        (player.exchanges || []).map(function(e){
+          return { when: fmtTime(e.created_at), amt: fmtMoney(e.amount) + " 元" };
+        }), "尚無兌換紀錄"));
+
+      // 加金額（快速 +50 或自訂）
+      var addRow = document.createElement("div");
+      addRow.className = "admin-controls";
+      var addInput = document.createElement("input");
+      addInput.className = "admin-amount-input";
+      addInput.type = "text";
+      addInput.inputMode = "numeric";
+      addInput.placeholder = "加多少元";
+      addInput.setAttribute("aria-label", "要加的金額");
+      var addBtn = document.createElement("button");
+      addBtn.className = "admin-small-btn";
+      addBtn.type = "button";
+      addBtn.textContent = "加金額";
+      addBtn.addEventListener("click", function(){
+        var amount = parseInt(addInput.value, 10);
+        if (!(amount > 0)) { adminMsg.textContent = "請輸入要加的金額（正整數）"; return; }
+        adminUpdate(player, { p_add_balance: amount }, "已加 " + fmtMoney(amount) + " 元");
+      });
+      addRow.appendChild(addInput); addRow.appendChild(addBtn);
+      card.appendChild(addRow);
+
+      var quickRow = document.createElement("div");
+      quickRow.className = "admin-wide-row";
+      var plus50 = document.createElement("button");
+      plus50.className = "admin-small-btn secondary";
+      plus50.type = "button";
+      plus50.textContent = "快速 +50 元";
+      plus50.addEventListener("click", function(){
+        adminUpdate(player, { p_add_balance: 50 }, "已加 50 元");
+      });
+      var resetSpinBtn = document.createElement("button");
+      resetSpinBtn.className = "admin-small-btn secondary";
+      resetSpinBtn.type = "button";
+      resetSpinBtn.textContent = "重置今日抽獎";
+      resetSpinBtn.addEventListener("click", function(){
+        adminUpdate(player, { p_reset_spin: true }, "今日抽獎已重置，可以再轉一次");
+      });
+      quickRow.appendChild(plus50); quickRow.appendChild(resetSpinBtn);
+      card.appendChild(quickRow);
+
+      // 設定累積金額
+      var setRow = document.createElement("div");
+      setRow.className = "admin-controls";
+      var setInput = document.createElement("input");
+      setInput.className = "admin-amount-input";
+      setInput.type = "text";
+      setInput.inputMode = "numeric";
+      setInput.value = String(Number(player.balance || 0));
+      setInput.setAttribute("aria-label", "設定累積金額");
+      var setBtn = document.createElement("button");
+      setBtn.className = "admin-small-btn secondary";
+      setBtn.type = "button";
+      setBtn.textContent = "設定金額";
+      setBtn.addEventListener("click", function(){
+        if (!/^\d+$/.test(setInput.value.trim())) { adminMsg.textContent = "請輸入非負整數金額"; return; }
+        var amount = parseInt(setInput.value, 10);
+        adminUpdate(player, { p_set_balance: amount }, "累積金額已設定為 " + fmtMoney(amount) + " 元");
+      });
+      setRow.appendChild(setInput); setRow.appendChild(setBtn);
+      card.appendChild(setRow);
+
+      var dangerRow = document.createElement("div");
+      dangerRow.className = "admin-wide-row";
+      dangerRow.style.gridTemplateColumns = "1fr";
+      var resetAllBtn = document.createElement("button");
+      resetAllBtn.className = "admin-small-btn danger";
+      resetAllBtn.type = "button";
+      resetAllBtn.textContent = "全部重置（金額與歷史歸零）";
+      resetAllBtn.addEventListener("click", function(){
+        pendingResetPlayer = player;
+        document.getElementById("resetText").textContent =
+          "這會把「" + (player.display_name || "玩家") + "」在後台的累積金額、今日抽獎狀態、抽獎與兌換歷史全部歸零，無法復原。";
+        resetBackdrop.classList.add("show");
+      });
+      dangerRow.appendChild(resetAllBtn);
+      card.appendChild(dangerRow);
+
+      adminPlayersEl.appendChild(card);
+    });
+  }
+  function setAdminBusy(busy){
+    adminBusy = busy;
+    var buttons = adminPanelBackdrop.querySelectorAll("button");
+    buttons.forEach(function(b){ b.disabled = busy; });
+  }
+  function loadAdminState(msg){
+    if (!adminCode) return Promise.resolve(false);
+    setAdminBusy(true);
+    return rpc("wheel_admin_state", { p_admin_code: adminCode }).then(function(res){
+      setAdminBusy(false);
+      if (res && res.ok) {
+        renderAdminPlayers(res.players || []);
+        adminMsg.textContent = msg || "";
+        return true;
+      }
+      adminMsg.textContent = "管理員碼失效，請關閉後重新登入";
+      return false;
+    }).catch(function(){
+      setAdminBusy(false);
+      adminMsg.textContent = "連不上後台，請檢查網路後按重新整理";
+      return false;
+    });
+  }
+  function adminUpdate(player, changes, successMsg){
+    if (!adminCode || adminBusy) return;
+    setAdminBusy(true);
+    adminMsg.textContent = "處理中…";
+    var body = {
+      p_admin_code: adminCode,
+      p_player_id: player.player_id,
+      p_set_balance: ("p_set_balance" in changes) ? changes.p_set_balance : null,
+      p_add_balance: changes.p_add_balance || 0,
+      p_reset_spin: !!changes.p_reset_spin,
+      p_reset_all: !!changes.p_reset_all
+    };
+    rpc("wheel_admin_update", body).then(function(res){
+      if (res && res.ok) {
+        // 用最新後台狀態重畫面板
+        return loadAdminState(successMsg + " ♥");
+      }
+      setAdminBusy(false);
+      adminMsg.textContent = (res && res.error === "invalid_admin_code")
+        ? "管理員碼失效，請關閉後重新登入"
+        : "操作失敗，請按重新整理確認後台狀態";
+      return false;
+    }).catch(function(){
+      setAdminBusy(false);
+      adminMsg.textContent = "連不上後台，操作可能未完成，請按重新整理確認";
+    });
+  }
+  document.getElementById("adminForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var code = normalizeCode(adminInput.value);
+    if (!code) { adminError.textContent = "請輸入管理員碼"; return; }
+    adminSubmit.disabled = true;
+    adminSubmit.textContent = "驗證中…";
+    adminError.textContent = "";
+    rpc("wheel_admin_state", { p_admin_code: code }).then(function(res){
+      adminSubmit.disabled = false;
+      adminSubmit.textContent = "登入後台";
+      if (res && res.ok) {
+        adminCode = code;
+        adminInput.value = "";
+        adminBackdrop.classList.remove("show");
+        adminMsg.textContent = "";
+        renderAdminPlayers(res.players || []);
+        adminPanelBackdrop.classList.add("show");
+      } else {
+        adminError.textContent = "管理員碼不正確，請重新輸入";
+        adminInput.select();
+      }
+    }).catch(function(){
+      adminSubmit.disabled = false;
+      adminSubmit.textContent = "登入後台";
+      adminError.textContent = "連不上後台，請檢查網路後再試";
+    });
+  });
+  document.getElementById("adminRefreshBtn").addEventListener("click", function(){
+    loadAdminState("已重新整理，顯示後台最新狀態");
+  });
+  document.getElementById("resetCancel").addEventListener("click", function(){
+    resetBackdrop.classList.remove("show");
+    pendingResetPlayer = null;
+  });
+  resetBackdrop.addEventListener("click", function(e){
+    if (e.target === resetBackdrop) {
+      resetBackdrop.classList.remove("show");
+      pendingResetPlayer = null;
+    }
+  });
+  document.getElementById("resetConfirm").addEventListener("click", function(){
+    resetBackdrop.classList.remove("show");
+    if (pendingResetPlayer) {
+      var player = pendingResetPlayer;
+      pendingResetPlayer = null;
+      adminUpdate(player, { p_reset_all: true }, "已全部重置");
+    }
+  });
+
+  /* ---------- 每日 00:00 行事曆提醒 (.ics) ---------- */
+  function pad(n){ return String(n).padStart(2, "0"); }
+  document.getElementById("icsBtn").addEventListener("click", function(){
+    var p = taipeiParts(new Date());
+    var start = new Date(Date.UTC(p.year, p.month - 1, p.day + 1));
+    var dtStart = start.getUTCFullYear() + pad(start.getUTCMonth() + 1) + pad(start.getUTCDate()) + "T000000";
+    var dtEnd = start.getUTCFullYear() + pad(start.getUTCMonth() + 1) + pad(start.getUTCDate()) + "T000500";
+    var now = new Date();
+    var dtStamp = now.getUTCFullYear() + pad(now.getUTCMonth() + 1) + pad(now.getUTCDate()) + "T" +
+                  pad(now.getUTCHours()) + pad(now.getUTCMinutes()) + pad(now.getUTCSeconds()) + "Z";
+    var ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//DailyWheel//Reminder//ZH-TW",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      "BEGIN:VTIMEZONE",
+      "TZID:Asia/Taipei",
+      "BEGIN:STANDARD",
+      "DTSTART:19700101T000000",
+      "TZOFFSETFROM:+0800",
+      "TZOFFSETTO:+0800",
+      "TZNAME:CST",
+      "END:STANDARD",
+      "END:VTIMEZONE",
+      "BEGIN:VEVENT",
+      "UID:daily-wheel-reminder-" + Date.now() + "@daily-wheel",
+      "DTSTAMP:" + dtStamp,
+      "DTSTART;TZID=Asia/Taipei:" + dtStart,
+      "DTEND;TZID=Asia/Taipei:" + dtEnd,
+      "RRULE:FREQ=DAILY",
+      "SUMMARY:🎡 可以轉7寶的專屬輪盤了！",
+      "DESCRIPTION:新的一天開始囉，打開「7寶的專屬輪盤」轉一次，累積滿 1000 元可以找涂程皓換現金。",
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:🎡 可以轉7寶的專屬輪盤了！",
+      "TRIGGER:PT0S",
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n");
+    var blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "7寶的專屬輪盤提醒.ics";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    toast("已下載提醒檔，點開它加入行事曆就完成了");
+  });
+
+  /* ---------- 網頁通知（頁面開著時） ---------- */
+  var notifyBtn = document.getElementById("notifyBtn");
+  function refreshNotifyBtn(){
+    if (!("Notification" in window)) {
+      notifyBtn.textContent = "此瀏覽器不支援網頁通知，請用行事曆提醒";
+      notifyBtn.disabled = true;
+    } else if (Notification.permission === "granted") {
+      notifyBtn.textContent = "網頁通知已開啟 ✓（頁面開著時提醒）";
+    } else if (Notification.permission === "denied") {
+      notifyBtn.textContent = "通知已被封鎖，請改用行事曆提醒";
+    }
+  }
+  notifyBtn.addEventListener("click", function(){
+    if (!("Notification" in window)) return;
+    Notification.requestPermission().then(function(perm){
+      refreshNotifyBtn();
+      if (perm === "granted") toast("通知已開啟，頁面開著時 00:00 會提醒妳");
+      else toast("沒有開啟通知也沒關係，行事曆提醒一樣有效");
+    });
+  });
+  refreshNotifyBtn();
+
+  /* ---------- 倒數與跨日：向後台重新確認 ---------- */
+  var refreshingForNewDay = false;
+  setInterval(function(){
+    if (!serverState || spinBusy || testSpinning) return;
+    if (serverState.today && serverState.today !== todayKey() && !refreshingForNewDay) {
+      refreshingForNewDay = true;
+      refreshState().then(function(ok){
+        refreshingForNewDay = false;
+        if (ok && serverState && serverState.can_spin) {
+          resultEl.classList.remove("show");
+          toast("🎡 新的一天開始了，可以再轉一次！");
+          if ("Notification" in window && Notification.permission === "granted") {
+            try {
+              new Notification("🎡 可以轉7寶的專屬輪盤了！", {
+                body: "新的一天開始囉，轉一次累積金額，滿 1000 元找涂程皓換現金。"
+              });
+            } catch (e) {}
+          }
+        }
+      });
+      return;
+    }
+    if (!serverState.can_spin && !connectionError) {
+      var cd = document.getElementById("countdown");
+      if (cd) cd.textContent = fmtCountdown(nextMidnightTs() - Date.now());
+    }
+  }, 1000);
+
+  /* ---------- 啟動：有記住的授權碼就自動登入 ---------- */
+  buildWheel();
+  buildLegend();
+  render();
+  var saved = rememberedCode();
+  if (saved) {
+    loginInput.value = saved;
+    doLogin(saved, true).then(function(ok){
+      if (!ok && !loginError.textContent) loginError.textContent = "";
+    });
+  }
+})();
+</script>
+</body>
+</html>
